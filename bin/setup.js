@@ -8,7 +8,8 @@ function generateSharedSecret() {
 function buildPhoneAutomationInstructions({ gameName, sharedSecret, port, localIp }) {
   const host = localIp || '<this-machine-IP>';
   return [
-    `Point your phone automation (Tasker/MacroDroid on Android, Shortcuts on iOS) at this machine's IP.`,
+    `Using Loadout on Android? In Setup > Link Discord, enter: http://${host}:${port}/#${sharedSecret}`,
+    `Otherwise, point your phone automation (Tasker/MacroDroid on Android, Shortcuts on iOS) at this machine's IP.`,
     `On ${gameName} opened: POST http://${host}:${port}/start?token=${sharedSecret}`,
     `On ${gameName} closed:  POST http://${host}:${port}/stop?token=${sharedSecret}`,
     `If your phone isn't on the same network, set up Tailscale first — see docs/tailscale.md — and use the Tailscale IP instead.`,

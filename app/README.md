@@ -1,8 +1,8 @@
 # Loadout
 
-An Android companion app for Call of Duty: Mobile. It shows friends on Discord that you are playing, and keeps your ranks, stats and matches in one place.
+The Android app of [PocketPresence](../README.md), for Call of Duty: Mobile. It shows friends on Discord that you are playing, and keeps your ranks, stats and matches in one place.
 
-**[Download the latest APK](https://github.com/mr-robot6967/loadout/releases/latest)** (Android 10 or newer, 64-bit ARM)
+**[Download the latest APK](https://github.com/mr-robot6967/pocket-presence/releases/latest)** (Android 10 or newer, 64-bit ARM)
 
 ![The Live, Armory, Stats, Setup and Add game screenshots screens](docs/screens.png)
 
@@ -47,11 +47,13 @@ You can also pick older screenshots with "Add game screenshots".
 
 ## Discord
 
-Discord only accepts a game status from its desktop app, so this part needs a computer that is on, with Discord open, on the same network. Run [PocketPresence](https://github.com/mr-robot6967/pocket-presence) there, then in **Setup > Link Discord** enter:
+Discord only accepts a game status from its desktop app, so this part needs a computer that is on, with Discord open, on the same network. Set up the [PocketPresence bridge](../README.md#quickstart) there. Its setup prints a link to enter in **Setup > Link Discord**:
 
 ```
 http://<your computer's IP>:<port>/#<your SHARED_SECRET>
 ```
+
+If your computer's IP keeps changing, use its name instead, such as `http://my-mac.local:39393/#...`. To play away from home Wi-Fi, see [Tailscale](../docs/tailscale.md).
 
 Everything else in Loadout works without it.
 
@@ -66,13 +68,14 @@ Everything else in Loadout works without it.
 You need Node, pnpm, JDK 17 and the Android SDK.
 
 ```sh
+cd app
 pnpm install
 pnpm test
 pnpm android     # builds, then installs on a connected phone
 ```
 
-`scripts/release.sh` makes the signed release with your own key.
+`app/scripts/release.sh` makes the signed release with your own key.
 
 ## Licence
 
-MIT. Loadout is a fan project. It is not made, endorsed or supported by Activision, and Call of Duty is a trademark of Activision.
+MIT, see [LICENSE](../LICENSE). Loadout is a fan project. It is not made, endorsed or supported by Activision, and Call of Duty is a trademark of Activision.

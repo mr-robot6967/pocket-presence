@@ -13,7 +13,8 @@ internet or needing router port-forwarding.
 2. Sign into the same Tailscale account on both.
 3. Find the PC's Tailscale IP (a `100.x.x.x` address, shown in the Tailscale
    app) instead of its regular local network IP.
-4. Use that IP in your Tasker/MacroDroid/Shortcuts URLs (`docs/android-tasker.md`,
+4. In Loadout, enter `http://<Tailscale IP>:<PORT>/#<SHARED_SECRET>` in **Setup >
+   Link Discord**. Otherwise, use that IP in your Tasker/MacroDroid/Shortcuts URLs (`docs/android-tasker.md`,
    `docs/ios-shortcuts.md`) — everything else stays the same.
 
 This is the setup that makes PocketPresence work "from anywhere," matching

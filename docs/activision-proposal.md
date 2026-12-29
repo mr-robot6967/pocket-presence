@@ -3,7 +3,7 @@
 **Author:** krishnaakshath
 **Date:** 2026-09-12 (updated 2026-09-13 — see the Discord Social SDK 1.10 section below)
 **Status:** Draft, ready to submit
-**Supporting evidence:** [PocketPresence](https://github.com/krishnaakshath/pocket-presence) — a working, open-source proof-of-concept
+**Supporting evidence:** [PocketPresence](https://github.com/mr-robot6967/pocket-presence) — a working, open-source proof-of-concept
 
 ---
 
@@ -52,9 +52,10 @@ What's confirmed, directly from Discord's own developer documentation:
 - **It reports real game state**, not just "app open" — Discord's own
   description explicitly calls out **game mode and party status** as part
   of what gets shown. That's the exact Multiplayer/Ranked/Battle Royale
-  distinction PocketPresence structurally cannot provide (see the
-  comparison below), because a third-party bridge only ever sees
-  "app running," never what's actually happening inside a match.
+  distinction PocketPresence cannot provide by itself (see the
+  comparison below), because a third-party app only ever sees
+  "app running". Loadout, its Android app, fills in the rest only from
+  screenshots the player takes.
 
 In short: the technology this proposal asks for isn't hypothetical or
 years away — it shipped this year, is documented, and is already built for
@@ -63,7 +64,7 @@ the exact engines CODM is likely to be running on.
 ## Proof it's technically straightforward and worth building
 
 Rather than just ask for this in the abstract, I built a working
-demonstration: **[PocketPresence](https://github.com/krishnaakshath/pocket-presence)**,
+demonstration: **[PocketPresence](https://github.com/mr-robot6967/pocket-presence)**,
 a small open-source bridge that already delivers the player-facing result —
 automatic "Playing Call of Duty: Mobile" Discord status, no manual
 toggling — using a phone-automation trigger and Discord's existing local RPC
@@ -89,8 +90,8 @@ moment this is built into the game client instead of bolted on externally:
 | Limitation of the third-party bridge | Solved automatically by native SDK integration |
 |---|---|
 | Requires a separate PC running 24/7 with Discord desktop open | Runs directly from the game client — no separate always-on machine needed |
-| Requires manual phone-automation setup (Tasker/MacroDroid/Shortcuts) | Zero player setup — works the moment both apps are installed |
-| Can only detect "app open" / "app closed" — no match type, mode, or score | Native integration can expose actual game state: match type (Multiplayer/Ranked/Battle Royale), score, party size, matchmaking status |
+| Requires a separate app (Loadout) or manual phone-automation setup (Tasker/MacroDroid/Shortcuts) | Zero player setup — works the moment both apps are installed |
+| Can only detect "app open" / "app closed" by itself. Mode, map, score and rank appear only when the player takes a screenshot or picks a mode | Native integration can expose actual game state: match type (Multiplayer/Ranked/Battle Royale), score, party size, matchmaking status |
 | A community workaround, not an official, supported feature | An official, maintained, Activision-branded feature |
 
 ## What implementation actually involves

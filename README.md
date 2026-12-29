@@ -4,10 +4,18 @@
 [![GitHub stars](https://img.shields.io/github/stars/mr-robot6967/pocket-presence?style=social)](https://github.com/mr-robot6967/pocket-presence/stargazers)
 [![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](https://nodejs.org)
 
-Discord Rich Presence ("Playing X") for any mobile game that doesn't natively
-support it — Call of Duty: Mobile is the motivating example throughout this
-README, but nothing in the code is CODM-specific. Point PocketPresence at any
-Discord Application and any game name, and it works the same way.
+Shows friends on Discord which mobile game you're playing, for games that don't
+support it themselves. It comes in two parts that work together:
+
+| Part | Where it runs | What it does |
+|---|---|---|
+| **Bridge** (this folder) | Your computer, next to Discord desktop | Sets and clears your Discord status. Works with any game |
+| **[Loadout](app/README.md)** (`app/`) | Your Android phone | Notices Call of Duty: Mobile opening and closing, and keeps your ranks, stats and matches |
+
+**[Download Loadout for Android](https://github.com/mr-robot6967/pocket-presence/releases/latest)** (Android 10 or newer, 64-bit ARM)
+
+Playing something else, or on an iPhone? Use the bridge with Tasker, MacroDroid
+or Shortcuts instead. Nothing in the bridge is specific to one game.
 
 <p align="center">
   <img src="docs/images/discord-rich-presence-demo.png" alt="Discord showing 'Playing Call of Duty Mobile — In-Game' with an elapsed timer" width="420">
@@ -25,19 +33,19 @@ Discord desktop on the same machine. Mobile-only games with no such
 integration have no equivalent path — and no third party can add one without
 patching the game client itself, which this project will never do.
 
-**What PocketPresence actually does:** runs a small bridge on a PC that has
-Discord desktop open. Your phone's own automation app (Tasker/MacroDroid on
-Android, Shortcuts on iOS — no separate app needed there) tells the bridge
-"the game just opened" or "just closed," and the bridge sets or clears your
-Discord status accordingly. To everyone else on Discord, it looks the same as
-native support.
+**What PocketPresence actually does:** runs a small bridge on a computer that has
+Discord desktop open. Your phone tells the bridge "the game just opened" or
+"just closed", and the bridge sets or clears your status. On Android, Loadout
+does the telling for Call of Duty: Mobile. For other games, or on an iPhone, an
+automation app does it. To everyone else on Discord, it looks the same as native
+support.
 
 ## How it works
 
 ```mermaid
 sequenceDiagram
     participant Game as Game (your phone)
-    participant Auto as Tasker / MacroDroid
+    participant Auto as Loadout, Tasker or Shortcuts
     participant Bridge as PocketPresence (your PC)
     participant Discord as Discord desktop
 
@@ -61,9 +69,11 @@ open.
 - A computer that can stay on with **Discord desktop running** — it doesn't
   need to be actively in use, just on.
 - [Node.js](https://nodejs.org) 20 or newer on that computer.
-- A phone automation app: [Tasker](https://play.google.com/store/apps/details?id=net.dinglisch.android.taskerm)
-  or [MacroDroid](https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid)
-  on Android, or the built-in **Shortcuts** app on iOS.
+- Something on your phone that notices the game:
+  - **Call of Duty: Mobile on Android:** [Loadout](app/README.md), from this project.
+  - **Other games on Android:** [Tasker](https://play.google.com/store/apps/details?id=net.dinglisch.android.taskerm)
+    or [MacroDroid](https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid).
+  - **iPhone:** the built-in **Shortcuts** app.
 - Optional but recommended: [Tailscale](https://tailscale.com) if you want
   this to work from anywhere, not just your home WiFi (see
   `docs/tailscale.md`).
@@ -91,10 +101,11 @@ The wizard will:
 4. Offer to install auto-start for your OS (macOS LaunchAgent, Windows
    Scheduled Task, or Linux systemd `--user` unit) so the bridge comes back
    up automatically after a reboot.
-5. Print the exact URLs and token to paste into your phone automation app.
+5. Print the link to enter in Loadout, and the exact URLs for an automation app.
 
 Then configure your phone:
-- Android: `docs/android-tasker.md`
+- Android, Call of Duty: Mobile: [Loadout](app/README.md)
+- Android, other games: `docs/android-tasker.md`
 - iOS: `docs/ios-shortcuts.md`
 - Reaching the bridge when you're not on the same WiFi (e.g. on cellular
   data): `docs/tailscale.md`
@@ -142,9 +153,8 @@ status; the timer carries on.
 
 `GET /status` returns what is showing now, as JSON.
 
-[Loadout](https://github.com/mr-robot6967/loadout), an Android app for Call of
-Duty: Mobile, uses these to do it all without Tasker or MacroDroid. Link it with
-the same address as the control page.
+[Loadout](app/README.md) sends these by itself. Link it with the same address as
+the control page.
 
 ## Platform support
 
@@ -164,6 +174,16 @@ cp config.example.env .env   # then fill in the values, or just use the wizard
 npm start
 ```
 
+## What's in this repository
+
+```
+bin/      setup wizard
+src/      the bridge
+test/     bridge tests          (npm test)
+docs/     phone and network guides
+app/      Loadout, the Android app, with its own tests and build scripts
+```
+
 ## What this project deliberately doesn't do
 
 - No tracking multiple games from one running instance — run a second copy
@@ -175,6 +195,8 @@ npm start
   leave your home WiFi and switch to cellular data, which was a hard
   requirement. Webhook-based detection was chosen instead because it's
   verified to work regardless of network.
+- No screen recording and no reading of the game's memory or network traffic.
+  Loadout reads only screenshots you take, on your phone.
 - No patching or reverse-engineering of any game client to add native
   Discord SDK support — that's a different (and much harder, ToS-risky)
   problem than this project takes on.

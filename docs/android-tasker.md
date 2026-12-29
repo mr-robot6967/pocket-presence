@@ -1,5 +1,8 @@
 # Android setup (Tasker or MacroDroid)
 
+**Playing Call of Duty: Mobile?** Use [Loadout](../app/README.md) instead. It does
+all of this by itself. These steps are for other games.
+
 This assumes you've already run `node bin/setup.js` and have your PC's IP
 (or Tailscale IP — see `docs/tailscale.md`), port, and shared secret ready
 from the wizard's final printout.
@@ -16,3 +19,6 @@ from the wizard's final printout.
 
 That's it — opening the game fires `/start`, closing it fires `/stop`, and
 your bridge (running on the PC) handles the rest.
+
+To show more than "playing", add `mode`, `detail` or `note` to the `/start` URL,
+for example `&mode=Ranked`. See "Sending more than playing" in the main README.

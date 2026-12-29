@@ -97,3 +97,11 @@ test('buildPhoneAutomationInstructions uses a real local IP when one is provided
   assert.match(text, /http:\/\/192\.168\.1\.42:39393\/stop\?token=abc123/);
   assert.doesNotMatch(text, /<this-machine-IP>/);
 });
+
+test('the instructions include the link Loadout accepts', () => {
+  const text = buildPhoneAutomationInstructions({ gameName: 'G', sharedSecret: 'a'.repeat(48), port: 39393, localIp: '10.0.0.5' });
+  const link = text.match(/http:\/\/\S+#\S+/)[0];
+  assert.equal(link, `http://10.0.0.5:39393/#${'a'.repeat(48)}`);
+  // The same check as app/src/app/link.tsx.
+  assert.match(link, /^https?:\/\/[^\s/#]+\/?#\S{16,}$/);
+});
