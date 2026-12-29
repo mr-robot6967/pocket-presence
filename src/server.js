@@ -1,5 +1,6 @@
 const http = require('http');
 const crypto = require('crypto');
+const { controlPage } = require('./page');
 
 function timingSafeTokenMatch(supplied, secret) {
   if (typeof supplied !== 'string' || typeof secret !== 'string') return false;
@@ -9,20 +10,26 @@ function timingSafeTokenMatch(supplied, secret) {
   return crypto.timingSafeEqual(a, b);
 }
 
-function buildActivity({ gameName, iconKey }) {
+function buildActivity({ gameName, iconKey, buttons, squadMax }, { mode, squad, detail, note, startedAt } = {}) {
   const activity = {
-    // Detection is app-open/closed only (from a phone automation trigger)
-    // — there's no way to know if the player is actually in a match, in a
-    // lobby, or in menus, so this must not claim a match state it can't
-    // verify.
-    details: 'In-Game',
-    state: gameName,
-    startTimestamp: new Date(),
+    // The trigger only knows the app is open, so the default must not claim
+    // a match state. A mode or squad size appears only when the player picks
+    // it on the control page.
+    details: [mode || 'In-Game', detail].filter(Boolean).join(': ').slice(0, 128),
+    state: note || gameName,
+    startTimestamp: startedAt || new Date(),
     instance: false,
   };
   if (iconKey) {
     activity.largeImageKey = iconKey;
     activity.largeImageText = gameName;
+  }
+  if (buttons?.length) activity.buttons = buttons;
+  if (squad && squadMax) {
+    activity.state = note || (squad < squadMax ? 'Squad has room' : 'Squad is full');
+    activity.partyId = 'pocket-presence-squad';
+    activity.partySize = squad;
+    activity.partyMax = squadMax;
   }
   return activity;
 }
@@ -34,7 +41,9 @@ function buildActivity({ gameName, iconKey }) {
 function createBridge({ config, discordClient }) {
   let discordReady = false;
   let reconnectTimer = null;
-  let currentlyPlaying = false;
+  let session = null; // { mode, squad, startedAt } while playing
+  let autoStopTimer = null;
+  const maxMs = (config.maxHours ?? 6) * 3600_000;
 
   function scheduleReconnect(delayMs) {
     if (reconnectTimer) return;
@@ -57,6 +66,10 @@ function createBridge({ config, discordClient }) {
   discordClient.on('ready', () => {
     discordReady = true;
     console.log(`Connected to Discord as ${discordClient.user?.username ?? 'unknown user'}.`);
+    // Discord forgets the status when it restarts, so put it back.
+    if (session) {
+      pushActivity().catch((err) => console.error('Could not restore presence:', err.message));
+    }
   });
 
   // Event name for a dropped connection isn't confirmed for every version
@@ -71,19 +84,46 @@ function createBridge({ config, discordClient }) {
     });
   }
 
-  async function setPlaying() {
-    const activity = buildActivity(config);
+  async function pushActivity() {
+    const activity = buildActivity(config, session);
     const setter = discordClient.user?.setActivity?.bind(discordClient.user) ?? discordClient.setActivity?.bind(discordClient);
     if (!setter) throw new Error('No setActivity method found on this discord-rpc client version.');
     await setter(activity);
-    currentlyPlaying = true;
+  }
+
+  // Changing mode or squad keeps the original start time, so the timer on
+  // Discord carries on instead of jumping back to zero.
+  async function setPlaying({ mode, squad, detail, note } = {}) {
+    const previous = session;
+    session = {
+      mode: mode ?? previous?.mode,
+      squad: squad ?? previous?.squad,
+      // A new mode without its own detail must not keep the last match's name.
+      detail: detail ?? (mode && mode !== previous?.mode ? undefined : previous?.detail),
+      note: note ?? previous?.note,
+      startedAt: previous?.startedAt ?? new Date(),
+    };
+    try {
+      await pushActivity();
+    } catch (err) {
+      session = previous;
+      throw err;
+    }
+    // Safety net for a missed "game closed" signal.
+    clearTimeout(autoStopTimer);
+    autoStopTimer = setTimeout(() => {
+      console.log('No update for a long time, clearing presence.');
+      clearPlaying().catch((err) => console.error('Auto-clear failed:', err.message));
+    }, maxMs);
+    autoStopTimer.unref();
   }
 
   async function clearPlaying() {
     const clearer = discordClient.user?.clearActivity?.bind(discordClient.user) ?? discordClient.clearActivity?.bind(discordClient);
     if (!clearer) throw new Error('No clearActivity method found on this discord-rpc client version.');
     await clearer();
-    currentlyPlaying = false;
+    clearTimeout(autoStopTimer);
+    session = null;
   }
 
   const server = http.createServer(async (req, res) => {
@@ -93,6 +133,18 @@ function createBridge({ config, discordClient }) {
     } catch {
       res.writeHead(400);
       res.end('Bad request');
+      return;
+    }
+
+    // The page itself holds nothing private. It reads the token from the part
+    // of the address after "#", which browsers never send to a server.
+    if (req.method === 'GET' && url.pathname === '/') {
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+        'Referrer-Policy': 'no-referrer',
+      });
+      res.end(controlPage());
       return;
     }
 
@@ -113,6 +165,23 @@ function createBridge({ config, discordClient }) {
       return;
     }
 
+    if (req.method === 'GET' && url.pathname === '/status') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({
+        gameName: config.gameName,
+        ready: discordReady,
+        modes: config.modes ?? [],
+        squadMax: config.squadMax ?? 0,
+        playing: Boolean(session),
+        mode: session?.mode ?? null,
+        squad: session?.squad ?? null,
+        detail: session?.detail || null,
+        note: session?.note || null,
+        startedAt: session?.startedAt ?? null,
+      }));
+      return;
+    }
+
     if (req.method !== 'POST') {
       res.writeHead(405);
       res.end('Method not allowed — use POST');
@@ -127,7 +196,25 @@ function createBridge({ config, discordClient }) {
 
     try {
       if (url.pathname === '/start') {
-        await setPlaying();
+        // Free text from the phone, such as the map or the player's rank.
+        const text = (name) => url.searchParams.get(name)?.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 100);
+        const mode = text('mode') || undefined;
+        // Without a SQUAD_MAX there is nothing to show, so the size is ignored.
+        const squadParam = config.squadMax ? url.searchParams.get('squad') : null;
+        const squad = squadParam === null ? undefined : Number(squadParam);
+        // A MODES list limits the choices. Without one, the phone names its own.
+        if (mode !== undefined && config.modes && !config.modes.includes(mode)) {
+          res.writeHead(400);
+          res.end('Unknown mode');
+          return;
+        }
+        // squad=0 hides the squad size again.
+        if (squad !== undefined && !(Number.isInteger(squad) && squad >= 0 && squad <= config.squadMax)) {
+          res.writeHead(400);
+          res.end('Bad squad size');
+          return;
+        }
+        await setPlaying({ mode, squad, detail: text('detail'), note: text('note') });
         console.log(`${config.gameName} started — Discord presence set.`);
         res.writeHead(200);
         res.end('ok');
@@ -152,7 +239,7 @@ function createBridge({ config, discordClient }) {
   });
 
   async function shutdown() {
-    if (currentlyPlaying) {
+    if (session) {
       try {
         await clearPlaying();
       } catch {

@@ -1,7 +1,7 @@
 # PocketPresence
 
-[![License: MIT](https://img.shields.io/github/license/krishnaakshath/pocket-presence)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/krishnaakshath/pocket-presence?style=social)](https://github.com/krishnaakshath/pocket-presence/stargazers)
+[![License: MIT](https://img.shields.io/github/license/mr-robot6967/pocket-presence)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/mr-robot6967/pocket-presence?style=social)](https://github.com/mr-robot6967/pocket-presence/stargazers)
 [![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](https://nodejs.org)
 
 Discord Rich Presence ("Playing X") for any mobile game that doesn't natively
@@ -71,7 +71,7 @@ open.
 ## Quickstart
 
 ```bash
-git clone https://github.com/krishnaakshath/pocket-presence.git
+git clone https://github.com/mr-robot6967/pocket-presence.git
 cd pocket-presence
 npm install
 node bin/setup.js
@@ -118,6 +118,33 @@ Once that's green, you can manually fire `/start` and `/stop` the same way
 Tasker/MacroDroid/Shortcuts — if a manual `curl` to `/start` shows up on
 Discord, the bridge side is fully proven and any remaining issue is on the
 phone-automation side.
+
+## Control page
+
+Open `http://<PC-IP>:<PORT>/#<SHARED_SECRET>` on your phone to pick a mode, set
+your squad size, or stop. Add it to your home screen to use it like an app.
+Modes, squad size and link buttons come from `.env` (see `config.example.env`).
+
+The bridge can't see into the game, so it only shows what your phone sends or
+what you picked here.
+
+## Sending more than "playing"
+
+`/start` also takes these, all optional. Send it again to update a running
+status; the timer carries on.
+
+| Parameter | Shows |
+|---|---|
+| `mode` | The mode. If `MODES` is set, it must be one of those |
+| `detail` | Text after the mode, such as the map or last result |
+| `note` | The second line, such as your rank |
+| `squad` | Squad size, up to `SQUAD_MAX`. `0` hides it |
+
+`GET /status` returns what is showing now, as JSON.
+
+[Loadout](https://github.com/mr-robot6967/loadout), an Android app for Call of
+Duty: Mobile, uses these to do it all without Tasker or MacroDroid. Link it with
+the same address as the control page.
 
 ## Platform support
 
